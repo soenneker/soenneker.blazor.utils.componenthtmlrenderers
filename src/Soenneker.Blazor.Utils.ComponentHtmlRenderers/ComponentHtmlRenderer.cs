@@ -72,7 +72,7 @@ public sealed class ComponentHtmlRenderer : IComponentHtmlRenderer
         if (_renderer.Dispatcher.CheckAccess())
             return RenderCore(componentType, parameters, htmlDecode);
 
-        return _renderer.Dispatcher.InvokeAsync(() => RenderCore(componentType, parameters, htmlDecode));
+        return DispatchRender(componentType, parameters, htmlDecode);
     }
 
     public Task<string> RenderToHtml<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TComponent>(
@@ -85,7 +85,7 @@ public sealed class ComponentHtmlRenderer : IComponentHtmlRenderer
         if (_renderer.Dispatcher.CheckAccess())
             return RenderCore(typeof(TComponent), parameters, htmlDecode);
 
-        return _renderer.Dispatcher.InvokeAsync(() => RenderCore(typeof(TComponent), parameters, htmlDecode));
+        return DispatchRender<TComponent>(parameters, htmlDecode);
     }
 
     public Task<string> RenderToHtml(
@@ -102,8 +102,19 @@ public sealed class ComponentHtmlRenderer : IComponentHtmlRenderer
         if (_renderer.Dispatcher.CheckAccess())
             return RenderCore(componentType, dict, htmlDecode);
 
-        return _renderer.Dispatcher.InvokeAsync(() => RenderCore(componentType, dict, htmlDecode));
+        return DispatchRender(componentType, dict, htmlDecode);
     }
+
+    private Task<string> DispatchRender<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TComponent>(
+        IReadOnlyDictionary<string, object?> parameters,
+        bool htmlDecode) where TComponent : IComponent =>
+        _renderer.Dispatcher.InvokeAsync(() => RenderCore(typeof(TComponent), parameters, htmlDecode));
+
+    private Task<string> DispatchRender(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type componentType,
+        IReadOnlyDictionary<string, object?> parameters,
+        bool htmlDecode) =>
+        _renderer.Dispatcher.InvokeAsync(() => RenderCore(componentType, parameters, htmlDecode));
 
     private async Task<string> RenderCore(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type componentType,

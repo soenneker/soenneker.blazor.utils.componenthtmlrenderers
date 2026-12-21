@@ -112,11 +112,14 @@ public sealed class ComponentHtmlRenderer : IComponentHtmlRenderer
     {
         ParameterView pv = parameters.Count == 0
             ? ParameterView.Empty
-            : ParameterView.FromDictionary(new Dictionary<string, object?>(parameters));
+            : ParameterView.FromDictionary(parameters is Dictionary<string, object?> dictionary &&
+                dictionary.Comparer == EqualityComparer<string>.Default
+                    ? dictionary
+                    : new Dictionary<string, object?>(parameters));
 
         HtmlRootComponent root = await _renderer.RenderComponentAsync(componentType, pv).NoSync();
 
-        await using var sw = new StringWriter();
+        using var sw = new StringWriter();
         root.WriteHtmlTo(sw);
 
         string html = sw.ToString();
